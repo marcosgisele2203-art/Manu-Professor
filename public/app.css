@@ -102,6 +102,15 @@ textarea.input{resize:vertical;min-height:72px;line-height:1.45}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .page-head p{margin-top:4px}
+.titulo-com-manu{display:flex;align-items:center;gap:14px;min-width:0}
+.titulo-com-manu>div{min-width:0}
+.titulo-com-manu h1{overflow-wrap:anywhere}
+.arte-pagina{display:block;flex:none;width:58px;height:72px;object-fit:contain;background:var(--accent-soft);border:1px solid var(--line);border-radius:16px;padding:3px}
+@media (max-width:760px){
+  .titulo-com-manu{gap:10px}
+  .arte-pagina{width:46px;height:58px;border-radius:12px}
+}
+
 
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:2px}

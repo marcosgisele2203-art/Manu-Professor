@@ -7,8 +7,8 @@ export default function Privacidade() {
   const contato = process.env.CONTATO_EMAIL;
   return (
     <main className="content" style={{ marginInline: "auto", maxWidth: 760 }}>
-      <div><span className="eyebrow">Manu Professor</span><h1>Privacidade e termos de uso</h1>
-        <p className="muted">Como o Manu Professor trata os seus dados e os dos seus alunos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p></div>
+      <div className="titulo-com-manu"><img className="arte-pagina" src="/manu/manu-entrevista.webp" alt="" /><div><span className="eyebrow">Manu Professor</span><h1>Privacidade e termos de uso</h1>
+        <p className="muted">Como o Manu Professor trata os seus dados e os dos seus alunos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p></div></div>
       <section className="panel doc-legal">
         <h2>Quais dados guardamos</h2>
         <p><b>Do professor:</b> nome, e-mail, foto (se enviada ou vinda da conta Google), escolas, etapas e disciplinas informadas no perfil, e senha, guardada de forma criptografada.</p>

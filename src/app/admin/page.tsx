@@ -43,8 +43,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="content" style={{ marginInline: "auto" }}>
       <div className="page-head">
-        <div><span className="eyebrow">Manu Professor · Administração</span><h1>Professores e uso da IA</h1>
-          <p className="muted">Uso de {mesNome}. Os custos são estimados pelo preço do modelo e podem variar um pouco da fatura da Anthropic.</p></div>
+        <div className="titulo-com-manu"><img className="arte-pagina" src="/manu/manu-notas.webp" alt="" /><div><span className="eyebrow">Manu Professor · Administração</span><h1>Professores e uso da IA</h1>
+          <p className="muted">Uso de {mesNome}. Os custos são estimados pelo preço do modelo e podem variar um pouco da fatura da Anthropic.</p></div></div>
         <Link className="btn" href="/">Voltar ao sistema</Link>
       </div>
       {msg && <p role="status" className="chip" style={{ display: "block", whiteSpace: "normal", padding: "10px 14px", marginBottom: 16 }}>{msg}</p>}
