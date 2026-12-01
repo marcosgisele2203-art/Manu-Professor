@@ -1301,7 +1301,7 @@ function painelExameFinal(t, sits) {
     : x.resultado === "aprovado" ? (x.freqRisco ? `<span class="chip bad">nota ok, mas frequência ${x.f}%</span>` : `<span class="chip ok">aprovado</span>`)
     : x.resultado === "retido" ? `<span class="chip bad">retido</span>`
     : `<span class="chip">falta a nota</span>`;
-  return `<section class="panel"><div class="panel-head"><div><h2>Exame final</h2><span class="small muted">${emExame.length} ${emExame.length === 1 ? "aluno" : "alunos"} · passa quem alcança a nota mínima. Média final = (3 × média anual + 2 × nota do exame) ÷ 5.</span></div></div>
+  return `<section class="panel"><div class="panel-head"><div><h2>Exame final</h2><span class="small muted">${emExame.length} ${emExame.length === 1 ? "aluno" : "alunos"} · passa quem alcança a nota mínima. Média final = (3 × média anual + 2 × nota do exame) ÷ 5.</span></div><button type="button" class="btn sm" data-act="ficha-exame">${ico("dl")}Ficha do exame</button></div>
     <div class="table-wrap" data-tabela-notas="${esc(JSON.stringify([t.id, null]))}"><table><thead><tr><th class="sticky-col">Aluno</th><th class="c">Média anual</th><th class="c">Nota mínima</th><th class="c">Nota do exame</th><th class="c">Média final</th><th class="c">Resultado</th></tr></thead><tbody>
       ${emExame.map(({ s, x }) => `<tr><td class="sticky-col">${esc(s.nome)}${marcaSit(s)}</td>
         <td class="c num">${fmtNota(x.anual)}</td>
@@ -1312,6 +1312,71 @@ function painelExameFinal(t, sits) {
     </tbody></table></div>
     <p class="small muted">Digite a nota e pressione Enter ou saia do campo para salvar. Quem está como <b>não alcança</b> não chega à média final nem tirando 10 no exame.</p></section>`;
 }
+
+/* ----- Ficha do exame final (o modelo que a escola entrega ao professor) ----- */
+// No exame os períodos são seguidos, sem recreio: parte do início e da duração do tempo da turma (gradeDe)
+function horarioDoPeriodo(t, per) {
+  if (!t || !per) return "";
+  const g = gradeDe(t), ini = minutos(g.inicio) + (per - 1) * g.duracao;
+  return `${per}º período · ${hhmm(ini)} às ${hhmm(ini + g.duracao)}`;
+}
+function dlgFichaExame() {
+  const t = turmaAtual(); if (!t) return;
+  const f = t.fichaExame || {};
+  const per = [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${String(f.periodo) === String(n) ? "selected" : ""}>${n}º período${t.turno ? " (" + horarioDoPeriodo(t, n).split(" · ")[1] + ")" : ""}</option>`).join("");
+  abrirDlg("Ficha do exame final", `<p class="small muted">Os alunos, a média anual e a nota que cada um precisa já saem preenchidos. Confira a data e o horário no horário do exame da escola.</p>
+    <div class="grid2"><div class="field"><label for="feData">Data do exame</label><input class="input" type="date" id="feData" value="${esc(f.data || "")}"></div>
+    <div class="field"><label for="fePer">Período</label><select class="input" id="fePer"><option value="">Escolha</option>${per}</select></div></div>
+    <div class="field"><label for="feHora">Horário do exame</label><input class="input" id="feHora" maxlength="80" placeholder="Ex.: 3º período · 14:40 às 15:30" value="${esc(f.horario || "")}"></div>
+    <div class="field"><label for="feCont">Conteúdo para o exame</label><textarea class="input" id="feCont" rows="5" maxlength="3000" placeholder="Ex.: Leis de Newton; energia cinética e potencial; potência.">${esc(f.conteudo || "")}</textarea></div>`,
+    `<button type="button" class="btn" data-act="fechar">Cancelar</button><button type="button" class="btn primary" data-act="ficha-exame-ok">${ico("dl")}Salvar e imprimir</button>`);
+}
+document.addEventListener("change", e => {
+  // escolher o período preenche o horário pela grade da turma; o professor ainda pode corrigir
+  if (e.target.id !== "fePer") return;
+  const h = horarioDoPeriodo(turmaAtual(), Number(e.target.value)), campo = dlg.querySelector("#feHora");
+  if (h && campo) campo.value = h;
+});
+async function fichaExameOk() {
+  const t = turmaAtual(); if (!t) return;
+  const ficha = { data: dlg.querySelector("#feData").value, periodo: dlg.querySelector("#fePer").value, horario: dlg.querySelector("#feHora").value.trim().slice(0, 80), conteudo: dlg.querySelector("#feCont").value.trim().slice(0, 3000) };
+  // guarda na turma para a ficha sair igual se precisar imprimir de novo
+  if (!await salvar("turmas", { ...t, fichaExame: ficha })) return;
+  fechar();
+  imprimirFichaExame(turmaAtual() || t);
+}
+function imprimirFichaExame(t) {
+  const f = t.fichaExame || {}, h = x => esc(x == null ? "" : String(x));
+  const alunos = (t.alunos || []).map((s, i) => ({ n: i + 1, s, x: situacaoAno(t, s.id) })).filter(({ s, x }) => !s.situacao && x.estado === "exame" && x.anoCompleto);
+  const escola = escolaDe(t), estadual = (redeEscolhida(escola) || modeloDaEscola(escola)) === "estadual";
+  const resultado = x => x.semChance ? "Retido" : x.resultado === "aprovado" ? "Aprovado" : x.resultado === "retido" ? "Retido" : "";
+  const dataTxt = f.data ? new Date(f.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }) : "";
+  const vazias = Math.max(0, 12 - alunos.length); // linhas em branco para quem entrar depois
+  const css = `@page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11px}
+    .cab{text-align:center;font-weight:bold;line-height:1.35;margin-bottom:8px}.tit{text-align:center;font-size:16px;font-weight:bold;border:1px solid #333;padding:6px;margin:0}
+    table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:5px 6px;vertical-align:middle}th{background:#eee;font-size:10px}
+    .info td{font-size:11px}.lista td{text-align:center;height:18px}.lista td.al{text-align:left}.cont{border:1px solid #333;border-top:0;padding:6px;min-height:120px;white-space:pre-wrap}
+    tr{page-break-inside:avoid}thead{display:table-header-group}`;
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Exame final ${h(t.nome)} ${h(t.disciplina)}</title><style>${css}</style></head><body>
+    <div class="cab">${estadual ? "SECRETARIA DE ESTADO DE EDUCAÇÃO<br>" : ""}${h(String(escola || "").toUpperCase())}</div>
+    <p class="tit">EXAME FINAL</p>
+    <table class="info"><tbody>
+      <tr><td><b>DISCIPLINA:</b> ${h(t.disciplina)}</td><td><b>TURMA:</b> ${h(t.nome)}${t.turno ? " · " + h(t.turno) : ""}</td></tr>
+      <tr><td colspan="2"><b>PROFESSOR:</b> ${h(S.nome)}</td></tr>
+      <tr><td><b>DATA DO EXAME:</b> ${h(dataTxt)}</td><td><b>HORÁRIO DO EXAME:</b> ${h(f.horario)}</td></tr>
+    </tbody></table>
+    <table class="lista"><thead><tr><th>Nº</th><th>NOME DO ESTUDANTE</th><th>MÉDIA ANUAL</th><th>NOTA QUE PRECISA TIRAR NO EXAME</th><th>NOTA DO EXAME</th><th>RESULTADO</th></tr></thead><tbody>
+      ${alunos.map(({ n, s, x }) => `<tr><td>${n}</td><td class="al">${h(s.nome)}</td><td>${fmtNota(x.anual)}</td><td>${x.semChance ? "não alcança" : fmtNota(x.notaMin)}</td><td>${notaOk(x.notaExame) ? fmtNota(x.notaExame) : ""}</td><td>${resultado(x)}</td></tr>`).join("")}
+      ${"<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>".repeat(vazias)}
+    </tbody></table>
+    <div class="cont"><b>CONTEÚDO PARA EXAME:</b><br>${h(f.conteudo)}</div>
+    </body></html>`;
+  imprimir(html);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act='ficha-exame'],[data-act='ficha-exame-ok']"); if (!b || !turmaAtual()) return;
+  if (b.dataset.act === "ficha-exame") dlgFichaExame(); else fichaExameOk();
+});
 
 /* ----- Notas ----- */
 function vNotas() {
