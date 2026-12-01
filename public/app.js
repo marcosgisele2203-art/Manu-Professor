@@ -938,7 +938,7 @@ function boletimTurma(t) {
         : x.resultado === "retido" ? (x.semChance ? "Retido" : `Retido no exame (${fmtNota(x.mediaFinal)})`) : "Exame final")
       : x.freqRisco ? `Frequência baixa (${x.f}%)` : { aprovado: "Aprovado", garantido: "Média garantida" }[x.estado] || "Em curso");
     const cls = s.situacao ? "" : x.resultado === "aprovado" && !x.freqRisco ? "ok" : x.estado === "exame" || x.freqRisco ? "bad" : x.estado === "aprovado" || x.estado === "garantido" ? "ok" : "";
-    return { n: i + 1, s, ms: bs.length ? x.ms : [], anual: x.anual, freq: x.f, faltas, sit, cls, emExame: x.estado === "exame" && x.anoCompleto, exame: x.notaExame, final: x.mediaFinal, necessaria: x.notaMin ?? null, semChance: !!x.semChance };
+    return { n: i + 1, s, x, ms: bs.length ? x.ms : [], anual: x.anual, freq: x.f, faltas, sit, cls, emExame: x.estado === "exame" && x.anoCompleto, exame: x.notaExame, final: x.mediaFinal, necessaria: x.notaMin ?? null, semChance: !!x.semChance };
   });
 }
 function painelNotasTurma(t) {
@@ -976,6 +976,88 @@ function imprimirBoletim(t) {
   imprimir(html);
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-act='imprimir-boletim']")) { const t = turmaAtual(); if (t) imprimirBoletim(t); } });
+
+/* ----- Resultado anual: quem passou, quem vai para o exame e o que falta conferir ----- */
+// Avaliações em branco para o aluno. Só conta a avaliação que outro aluno já tem nota:
+// a prova que ninguém fez ainda não é pendência. Em branco a nota não entra na média,
+// então o aluno parece melhor do que está (ou o ano não fecha) até alguém lançar a nota ou o zero.
+function notasEmBranco(t, alunoId) {
+  return bimestresDe(t).flatMap(b => S.avaliacoes
+    .filter(a => a.turmaId === t.id && String(a.bimestre) === String(b.num) && a.tipo !== "recuperacao" && !notaOk(a.notas?.[alunoId]) && Object.values(a.notas || {}).some(notaOk))
+    .map(a => `${a.sigla || a.nome} do ${b.nome}`));
+}
+function resultadoAnual(t) {
+  const ls = boletimTurma(t), ativos = ls.filter(l => !l.s.situacao);
+  const comBranco = ativos.map(l => ({ l, falta: notasEmBranco(t, l.s.id) })).filter(p => p.falta.length);
+  const fechados = ativos.filter(l => l.x.anoCompleto);
+  const aprovados = fechados.filter(l => l.x.estado === "aprovado" && !l.x.freqRisco);
+  const exame = fechados.filter(l => l.x.estado === "exame");
+  const freqBaixa = fechados.filter(l => l.x.estado === "aprovado" && l.x.freqRisco); // média boa, mas a frequência reprova
+  // total de pontos dos períodos, como na tabela oficial (24,0 pontos = média 6,0 em 4 bimestres)
+  const total = l => l.ms.length && l.ms.every(m => m !== null) ? l.ms.reduce((a, b) => a + b, 0) : null;
+  return { ls, ativos, comBranco, fechados, aprovados, exame, freqBaixa, total };
+}
+// Frase de abertura do relatório e do quadro da Média geral
+function fraseResultado(t, r) {
+  const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
+  const partes = [`${n(r.aprovados.length, "está aprovado", "estão aprovados")}`];
+  if (temExameFinal(t)) partes.push(`${n(r.exame.length, "vai para o exame final", "vão para o exame final")}`);
+  else if (r.exame.length) partes.push(`${n(r.exame.length, "ficou abaixo da média", "ficaram abaixo da média")}`);
+  if (r.freqBaixa.length) partes.push(`${n(r.freqBaixa.length, "tem frequência abaixo de " + FREQ_MIN + "%", "têm frequência abaixo de " + FREQ_MIN + "%")}`);
+  const outros = r.ativos.length - r.aprovados.length - r.exame.length - r.freqBaixa.length;
+  if (outros > 0) partes.push(`${n(outros, "ainda não tem o ano fechado", "ainda não têm o ano fechado")}`);
+  return `Dos ${n(r.ativos.length, "aluno em curso", "alunos em curso")}, ${partes.slice(0, -1).join(", ")}${partes.length > 1 ? " e " : ""}${partes[partes.length - 1]}.`;
+}
+// Quadro na Média geral: aparece quando o ano começa a fechar (algum aluno com todas as notas)
+function painelResultadoAnual(t) {
+  const r = resultadoAnual(t);
+  if (!r.fechados.length) return "";
+  return `<section class="panel"><div class="panel-head"><div><h2>Resultado do ano</h2><span class="small muted">${esc(fraseResultado(t, r))}</span></div><button class="btn sm" data-act="imprimir-resultado">${ico("dl")}Resultado anual em PDF</button></div>
+    ${r.comBranco.length ? `<div class="sit-g warn"><b>Confira antes de divulgar: ${r.comBranco.length === 1 ? "aluno" : "alunos"} com nota em branco <span class="num">${r.comBranco.length}</span></b>
+      <ul class="small" style="margin:0;padding-left:18px">${r.comBranco.map(({ l, falta }) => `<li><b>${esc(l.s.nome)}</b>: sem nota em ${esc(falta.join(", "))}</li>`).join("")}</ul>
+      <p class="small muted" style="margin:0">Nota em branco não entra na média. Lance a nota, ou 0 se o aluno não fez, para o resultado ficar certo.</p></div>` : ""}</section>`;
+}
+function imprimirResultado(t) {
+  const bs = bimestresDe(t), r = resultadoAnual(t), h = x => esc(x == null ? "" : String(x));
+  const exameFinal = temExameFinal(t), comTotal = bs.length > 1;
+  const fora = r.ls.filter(l => l.s.situacao);
+  const titulo = `${t.disciplina || "Notas"} — ${t.nome} — Resultado Anual${t.ano ? " " + t.ano : ""}`;
+  const dados = [escolaDe(t), t.serie, t.nome, t.turno].filter(Boolean).join(", ");
+  const nota = (m, min = MEDIA_MIN) => `<td class="${m !== null && m < min ? "bad" : ""}">${m === null ? "" : fmtNota(m)}</td>`;
+  const css = `@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11px;line-height:1.4}
+    h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}p{margin:4px 0}.muted{color:#555}
+    table{border-collapse:collapse;width:100%;margin-top:4px}th,td{border:1px solid #999;padding:4px 5px;text-align:center;vertical-align:middle}th{background:#eee;font-size:10px}td.al{text-align:left}
+    .bad{color:#b42318;font-weight:bold}.ok{color:#1d7a46;font-weight:bold}.aviso{border:1px solid #9a6700;background:#fff8e6;padding:6px 10px;margin-top:8px}
+    tr{page-break-inside:avoid}thead{display:table-header-group}`;
+  // com nota em branco o resultado ainda não vale: não mostra "Aprovado" antes da hora
+  const branco = new Set(r.comBranco.map(p => p.l.s.id));
+  const sitTxt = l => branco.has(l.s.id) ? "Falta nota" : l.sit;
+  const sitCls = l => branco.has(l.s.id) ? "" : l.x.estado === "exame" || l.x.freqRisco ? "bad" : l.x.estado === "aprovado" ? "ok" : "";
+  const exameOrd = r.exame.slice().sort((a, b) => (r.total(b) ?? b.anual ?? 0) - (r.total(a) ?? a.anual ?? 0));
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${h(titulo)}</title><style>${css}</style></head><body>
+    <h1>${h(titulo)}</h1>
+    <p class="muted">${fmtData(hoje())} · Professor(a) ${h(S.nome)}${dados ? " · " + h(dados) : ""}</p>
+    <p><b>${h(fraseResultado(t, r))}</b></p>
+    ${r.comBranco.length ? `<div class="aviso"><b>Confira antes de divulgar.</b> ${r.comBranco.map(({ l, falta }) => `${h(l.s.nome)} está sem nota em ${h(falta.join(", "))}`).join("; ")}. Nota em branco não entra na média.</div>` : ""}
+    <h2>Alunos em curso</h2>
+    <p class="muted">${exameFinal ? `Média anual = total de pontos dos ${bs.length} períodos ÷ ${bs.length}, fechada de meio em meio pela tabela da escola. A partir de ${fmtNota(MEDIA_MIN)} o aluno está aprovado.` : `Média anual = média dos períodos. A partir de ${fmtNota(MEDIA_MIN)} o aluno está aprovado.`}</p>
+    <table><thead><tr><th>Nº</th><th>Nome</th>${bs.map(b => `<th>${h(b.nome)}</th>`).join("")}${comTotal ? "<th>Total de pontos</th>" : ""}<th>Média anual</th><th>Situação</th></tr></thead><tbody>
+    ${r.ativos.map(l => `<tr><td>${l.n}</td><td class="al">${h(l.s.nome)}</td>${l.ms.map(m => nota(m)).join("")}${comTotal ? `<td>${r.total(l) === null ? "" : fmtNota(r.total(l))}</td>` : ""}${nota(l.anual)}<td class="${sitCls(l)}">${h(sitTxt(l))}</td></tr>`).join("")}
+    </tbody></table>
+    ${exameFinal && exameOrd.length ? `<h2>Em exame final</h2>
+    <p class="muted">${exameOrd.length} ${exameOrd.length === 1 ? "aluno ficou" : "alunos ficaram"} abaixo de ${fmtNota(MEDIA_MIN)}. Média final = (3 × média anual + 2 × nota do exame) ÷ 5; passa quem alcança a nota mínima.</p>
+    <table><thead><tr><th>Nº</th><th>Nome</th>${comTotal ? "<th>Total de pontos</th>" : ""}<th>Média anual</th><th>Nota mínima no exame</th><th>Nota do exame</th><th>Resultado</th></tr></thead><tbody>
+    ${exameOrd.map(l => `<tr><td>${l.n}</td><td class="al">${h(l.s.nome)}</td>${comTotal ? `<td>${r.total(l) === null ? "" : fmtNota(r.total(l))}</td>` : ""}${nota(l.anual)}<td>${h(necessariaTxt(l))}</td><td>${notaOk(l.exame) ? fmtNota(l.exame) : ""}</td><td class="${l.x.resultado === "aprovado" ? "ok" : l.x.resultado === "retido" ? "bad" : ""}">${l.x.resultado === "aprovado" ? "Aprovado" : l.x.resultado === "retido" ? "Retido" : "Aguardando"}</td></tr>`).join("")}
+    </tbody></table>` : ""}
+    ${fora.length ? `<h2>Fora do cálculo</h2>
+    <p class="muted">${fora.length} ${fora.length === 1 ? "registro da lista não entra" : "registros da lista não entram"} no resultado anual.</p>
+    <table><thead><tr><th>Nº</th><th>Nome</th><th>Situação</th></tr></thead><tbody>
+    ${fora.map(l => `<tr><td>${l.n}</td><td class="al">${h(l.s.nome)}</td><td>${h(l.s.situacao)}</td></tr>`).join("")}
+    </tbody></table>` : ""}
+    </body></html>`;
+  imprimir(html);
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-act='imprimir-resultado']")) { const t = turmaAtual(); if (t) imprimirResultado(t); } });
 
 /* ----- Turmas ----- */
 function vTurmas() {
@@ -1248,7 +1330,7 @@ function vNotas() {
       ${grupo(sits.filter(({ x }) => x.estado === "andamento" && x.precisa > MEDIA_MIN), "warn", "Em risco: precisam de nota alta no que falta", x => `precisa de ${fmtNota(x.precisa)}`)}
       ${grupo(sits.filter(({ x }) => x.freqRisco), "bad", "Frequência abaixo de " + FREQ_MIN + "%", x => x.f + "%")}
       ${grupo(sits.filter(({ x }) => !x.freqRisco && (x.estado === "aprovado" || x.estado === "garantido")), "ok", "Aprovados ou com a média garantida", null)}</section>` : "";
-    return head + chipsPeriodo(t) + painelNotasTurma(t) + resumo + painelExameFinal(t, sits) + `
+    return head + chipsPeriodo(t) + painelResultadoAnual(t) + painelNotasTurma(t) + resumo + painelExameFinal(t, sits) + `
       ${bs.map(b => {
         const avsB = S.avaliacoes.filter(x => x.turmaId === t.id && String(x.bimestre) === String(b.num)).sort((x, y) => (x.data || "").localeCompare(y.data || ""));
         const mt = mediaTurma(t, b.num);
