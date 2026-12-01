@@ -6,8 +6,8 @@ export const metadata = { title: "Privacidade · Manu Professor" };
 export default function Privacidade() {
   const contato = process.env.CONTATO_EMAIL;
   return (
-    <main className="content" style={{ marginInline: "auto", maxWidth: 760 }}>
-      <div><span className="eyebrow">Manu Professor</span><h1>Privacidade e termos de uso</h1>
+    <main className="content pagina-privacidade">
+      <div className="cabecalho-pagina"><span className="eyebrow">Manu Professor</span><h1>Privacidade e termos de uso</h1>
         <p className="muted">Como o Manu Professor trata os seus dados e os dos seus alunos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p></div>
       <section className="panel doc-legal">
         <h2>Quais dados guardamos</h2>

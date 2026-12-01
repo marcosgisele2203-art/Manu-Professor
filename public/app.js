@@ -457,6 +457,11 @@ function render() {
   }
   if (S.view === "assistente") { const c = $("#chatLog"); if (c) c.scrollTop = c.scrollHeight; }
 }
+$(".pular-conteudo").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("#view").focus();
+  $("#view").scrollIntoView();
+});
 document.addEventListener("focusout", () => setTimeout(() => { if (pending) render(); }, 0));
 
 function mostrarAbaAtual(abas, abaAtual) {
@@ -500,6 +505,7 @@ function renderNav() {
     }
   }
   $("#adminLink").hidden = !S.admin;
+  $("#adminCelular").hidden = !S.admin;
   const u = S.usoIA, box = $("#usoIA");
   if (u && cap.ia) { box.hidden = false; box.innerHTML = `<span>IA este mês: <b class="num">${u.usados}</b> de <span class="num">${u.limite}</span></span><div class="bar"><i style="width:${Math.min(100, Math.round(u.usados / Math.max(1, u.limite) * 100))}%"></i></div>`; }
 }
@@ -841,9 +847,9 @@ function vInicio() {
   const al = alertas();
   const totAlunos = S.turmas.reduce((s, t) => s + (t.alunos || []).length, 0);
   const saud = new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite";
-  if (!S.turmas.length) return `<div class="page-head"><div class="hello"><img src="/manu/manu-boas-vindas.webp" alt=""><div><span class="eyebrow">${esc(fmtDataLonga(d0))}</span><h1>${saud}${S.nome ? ", " + esc(primeiroNome()) : ""}</h1></div></div></div>` + semTurma("Comece cadastrando uma turma. Depois você faz a chamada, lança notas e planeja aulas com ajuda da IA.");
+  if (!S.turmas.length) return `<div class="page-head boas-vindas"><div class="hello"><img src="/manu/manu-boas-vindas.webp" alt=""><div><span class="eyebrow">${esc(fmtDataLonga(d0))}</span><h1>${saud}${S.nome ? ", " + esc(primeiroNome()) : ""}</h1></div></div></div>` + semTurma("Comece cadastrando uma turma. Depois você faz a chamada, lança notas e planeja aulas com ajuda da IA.");
   return `
-  <div class="page-head"><div class="hello"><img src="/manu/manu-boas-vindas.webp" alt=""><div><span class="eyebrow">${esc(fmtDataLonga(d0))}</span><h1>${saud}${S.nome ? ", " + esc(primeiroNome()) : ""}</h1><p class="muted">Resumo das suas turmas e do que vem pela frente.</p></div></div>
+  <div class="page-head boas-vindas"><div class="hello"><img src="/manu/manu-boas-vindas.webp" alt=""><div><span class="eyebrow">${esc(fmtDataLonga(d0))}</span><h1>${saud}${S.nome ? ", " + esc(primeiroNome()) : ""}</h1><p class="muted">Resumo das suas turmas e do que vem pela frente.</p></div></div>
   <div class="toolbar">${S.turmas.length ? `<a class="btn" href="${linkTurma((turmaAtual() || S.turmas[0]).id, "chamada")}">Diário de hoje</a>` : ""}</div></div>
   ${!(S.escolas || []).length || !(S.disciplinas || []).length || !(S.etapas || []).length ? `<a class="aviso-perfil" href="#perfil">${ico("turmas")}<span><b>Complete seu perfil</b><small>Cadastre suas escolas, as etapas (Fundamental, Médio…) e as disciplinas. Assim, ao criar uma turma, é só escolher.</small></span><span class="btn sm">Completar</span></a>` : ""}
   ${!instalado() && (pedidoInstalar || ehIOS()) && !(() => { try { return localStorage.getItem("manu_instalar_depois"); } catch (_) { return null; } })() ? `<div class="aviso-perfil">${ico("dl")}<span><b>Instale o Manu Professor no celular</b><small>Abre com um toque, em tela cheia, e o diário funciona mesmo sem internet na escola.</small></span><button class="btn sm primary" data-act="instalar-app">Instalar</button><button class="btn sm ghost" data-act="instalar-depois">Agora não</button></div>` : ""}

@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 export default function Inicio() {
   return (
     <>
+      <a className="pular-conteudo" href="#view">Ir para o conteúdo</a>
       <div className="app">
         <aside className="rail" aria-label="Navegação">
           <a className="brand" href="#perfil" title="Meu perfil"><div className="brand-mark" id="brandFoto"><img src="/manu/manu-boas-vindas.webp" alt="" /></div><div style={{ minWidth: 0 }}><b id="brandNome">Manu</b><span className="small muted" id="brandSub">Professor</span></div></a>
@@ -19,9 +20,9 @@ export default function Inicio() {
         <div className="main">
           <header className="top">
             <div className="top-left"><span className="small muted" id="topoTitulo">Manu Professor</span></div>
-            <div className="toolbar"><span className="small muted" id="syncState"></span><a className="btn sm ghost so-celular" href="#perfil">Perfil</a><form className="so-celular" action="/api/auth/sair" method="post"><button className="btn sm ghost" type="submit">Sair</button></form></div>
+            <div className="toolbar"><span className="small muted" id="syncState"></span><a className="btn sm ghost so-celular" id="adminCelular" href="/admin" hidden>Administração</a><a className="btn sm ghost so-celular" href="#perfil">Perfil</a><form className="so-celular" action="/api/auth/sair" method="post"><button className="btn sm ghost" type="submit">Sair</button></form></div>
           </header>
-          <main className="content" id="view" aria-live="polite"></main>
+          <main className="content" id="view" tabIndex={-1} aria-live="polite"></main>
         </div>
       </div>
       <dialog id="dlg">

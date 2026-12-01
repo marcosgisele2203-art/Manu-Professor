@@ -41,8 +41,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const mesNome = mes.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
   return (
-    <main className="content" style={{ marginInline: "auto" }}>
-      <div className="page-head">
+    <main className="content pagina-admin">
+      <div className="page-head cabecalho-pagina">
         <div><span className="eyebrow">Manu Professor · Administração</span><h1>Professores e uso da IA</h1>
           <p className="muted">Uso de {mesNome}. Os custos são estimados pelo preço do modelo e podem variar um pouco da fatura da Anthropic.</p></div>
         <Link className="btn" href="/">Voltar ao sistema</Link>
@@ -64,7 +64,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </section>
       <section className="panel">
         <div className="panel-head"><h2>Professores</h2><span className="small muted">Deixe o limite vazio para usar o padrão ({padrao}).</span></div>
-        <div className="table-wrap"><table>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabela de professores"><table>
           <thead><tr><th>Professor</th><th>Escolas</th><th>Cadastro</th><th className="c">Turmas</th><th className="c">IA no mês</th><th className="c">Custo no mês</th><th>Limite mensal</th><th>Acesso à IA</th><th>Conta</th></tr></thead>
           <tbody>{profs.map((p) => { const u = uso.get(p.id); const lim = p.limiteIA ?? padrao; const usados = u?._count ?? 0;
             return (<tr key={p.id} id={"p-" + p.id}>
