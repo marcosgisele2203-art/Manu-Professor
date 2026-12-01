@@ -3,10 +3,10 @@
 // - Os dados do professor (turmas, diário, notas...) são buscados na internet e, sem conexão, vêm da última cópia.
 // - O que for salvo sem internet fica numa fila no próprio app (app.js) e é enviado quando a conexão volta.
 // Atualiza o visual nos aparelhos que guardaram a versão anterior.
-const CASCA = "manu-casca-v3", DADOS = "manu-dados";
+const CASCA = "manu-casca-v4", DADOS = "manu-dados";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CASCA).then((c) => c.addAll(["/app.js", "/app.css", "/manu/manu-boas-vindas.webp", "/icones/icone-192.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CASCA).then((c) => c.addAll(["/app.js", "/app.css", "/manu/manu-boas-vindas.webp", "/icones/icone-192.png", "/icones/icone-512.png"])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
