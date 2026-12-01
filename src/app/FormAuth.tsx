@@ -65,10 +65,15 @@ export default function FormAuth({ titulo, sub, campos, url, botao, rodape, extr
   }
 
   return (
-    <div className="auth">
+    <main className="auth">
+      <div className="auth-apresentacao">
+        <img src="/manu/manu-boas-vindas.webp" alt="" width={240} height={360} />
+        <p>Turmas, diário e planejamento</p>
+        <span>Seu trabalho de professor em um só lugar.</span>
+      </div>
       <form className="auth-card" onSubmit={enviar} ref={form}>
         <div ref={topo} />
-        <img className="manu" src="/manu/manu-boas-vindas.webp" alt="Manu, acenando" width={120} height={180} />
+        <img className="manu" src="/manu/manu-boas-vindas.webp" alt="" width={120} height={180} />
         <div><span className="eyebrow">Manu Professor</span><h1>{titulo}</h1><p className="muted" style={{ marginTop: 4 }}>{sub}</p></div>
         {aviso && !pendente && <p className="banner" role="status">{aviso}</p>}
         {erro && <p className="auth-erro" role="alert">{erro}</p>}
@@ -99,6 +104,6 @@ export default function FormAuth({ titulo, sub, campos, url, botao, rodape, extr
         <button className="btn primary" type="submit" disabled={enviando}>{enviando ? "Aguarde…" : botao}</button>
         <div className="small muted">{rodape}</div>
       </form>
-    </div>
+    </main>
   );
 }
