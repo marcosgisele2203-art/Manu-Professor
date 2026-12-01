@@ -423,6 +423,29 @@ function alertas(turmas = S.turmas) {
 }
 
 /* ---------- renderização ---------- */
+const ARTES_DAS_PAGINAS = {
+  inicio: "boas-vindas", turmas: "alunos", alunos: "alunos", horario: "planos",
+  calendario: "planos", perfil: "entrevista", bimestres: "planos", bimestre: "planos",
+  chamada: "alunos", notas: "notas", aca: "aca", planos: "planos", atividades: "atividades",
+  materiais: "atividades", slides: "planos", enem: "questoes", questoes: "questoes",
+  provas: "provas", assistente: "assistente", construir: "assistente",
+};
+function ilustrarPagina(view) {
+  const titulo = view.querySelector(".page-head > :first-child");
+  if (titulo?.matches(".hello") || titulo?.querySelector(".hello")) return;
+  const arte = document.createElement("img");
+  arte.className = "arte-pagina";
+  arte.alt = "";
+  arte.src = "/manu/manu-" + (ARTES_DAS_PAGINAS[S.view] || "boas-vindas") + ".webp";
+  if (titulo) {
+    const grupo = document.createElement("div");
+    grupo.className = "titulo-com-manu";
+    titulo.before(grupo);
+    grupo.append(arte, titulo);
+  } else {
+    view.querySelector(".turma-id")?.prepend(arte);
+  }
+}
 let pending = false;
 function render() {
   const ae = document.activeElement;
@@ -431,7 +454,7 @@ function render() {
   renderNav();
   const v = $("#view");
   if (S.mode === "loading") { v.innerHTML = `<div class="empty"><img class="manu sm" src="/manu/manu-boas-vindas.webp" alt=""><h3>Abrindo seu espaço…</h3><p>Carregando turmas, aulas e notas.</p></div>`; return; }
-  if (S.mode === "erro") { v.innerHTML = `<div class="empty"><h3>${S.erroRede ? "Sem internet" : "Não foi possível carregar seus dados"}</h3><p>${S.erroRede ? "Este aparelho ainda não tem uma cópia dos seus dados. Abra o sistema uma vez com internet; depois ele funciona mesmo sem conexão." : "Verifique a internet e recarregue a página."}</p><button class="btn primary" onclick="location.reload()">Recarregar</button></div>`; return; }
+  if (S.mode === "erro") { v.innerHTML = `<div class="empty"><img class="manu sm" src="/manu/manu-boas-vindas.webp" alt=""><h3>${S.erroRede ? "Sem internet" : "Não foi possível carregar seus dados"}</h3><p>${S.erroRede ? "Este aparelho ainda não tem uma cópia dos seus dados. Abra o sistema uma vez com internet; depois ele funciona mesmo sem conexão." : "Verifique a internet e recarregue a página."}</p><button class="btn primary" onclick="location.reload()">Recarregar</button></div>`; return; }
   if (S.dentroTurma && !turma(S.turmaSel)) { S.dentroTurma = false; S.view = "turmas"; }
   const fn = { inicio: S.dentroTurma ? vInicioTurma : vInicio, turmas: vTurmas, alunos: vAlunos, horario: vHorario, bimestres: vBimestres, bimestre: vBimestre, chamada: vChamada, notas: vNotas, aca: vAca, planos: vPlanos, atividades: vAtividades, materiais: vMateriais, slides: vSlides, enem: vEnem, perfil: vPerfil, calendario: vCalendario, questoes: vQuestoes, provas: vProvas, assistente: vAssistente, construir: vConstruir }[S.view] || vInicio;
   const faixaAnterior = S.view === "chamada" ? v.querySelector("#dFaixa") : null;
@@ -442,6 +465,7 @@ function render() {
   const abaAnterior = abasAnteriores?.querySelector('[aria-current="page"]')?.getAttribute("href");
   const rolagemAbas = abasAnteriores?.scrollLeft || 0;
   v.innerHTML = S.dentroTurma ? cabecalhoTurma() + `<div class="turma-conteudo">${fn()}</div>` : fn();
+  ilustrarPagina(v);
   const abas = S.dentroTurma ? v.querySelector(".abas") : null;
   if (abas) {
     abas.scrollLeft = rolagemAbas;
