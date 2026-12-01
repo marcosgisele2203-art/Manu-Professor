@@ -2,11 +2,11 @@
 // - Telas e arquivos do sistema ficam guardados no aparelho.
 // - Os dados do professor (turmas, diário, notas...) são buscados na internet e, sem conexão, vêm da última cópia.
 // - O que for salvo sem internet fica numa fila no próprio app (app.js) e é enviado quando a conexão volta.
-// v2: as artes da Manu mudaram, e o activate apaga a casca antiga para ninguém continuar vendo as imagens velhas
-const CASCA = "manu-casca-v2", DADOS = "manu-dados";
+// Atualiza o visual nos aparelhos que guardaram a versão anterior.
+const CASCA = "manu-casca-v4", DADOS = "manu-dados";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CASCA).then((c) => c.addAll(["/app.js", "/app.css", "/manu/manu-boas-vindas.webp", "/icones/icone-192.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CASCA).then((c) => c.addAll(["/app.js", "/app.css", "/manu/manu-boas-vindas.webp", "/icones/icone-192.png", "/icones/icone-512.png"])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
